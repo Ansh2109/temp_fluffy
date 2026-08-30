@@ -317,24 +317,53 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Basic validation check (browser does most of it due to 'required' attributes)
             if(contactForm.checkValidity()) {
-                // Simulate sending data
                 const btn = document.getElementById('btn-submit');
                 const originalText = btn.innerHTML;
-                btn.innerHTML = '<span>Sending... 🧶</span>';
+                btn.innerHTML = '<span>Sending... 🌸</span>';
                 
-                setTimeout(() => {
+                const formData = new FormData(contactForm);
+                const email = formData.get('email');
+
+                // Strict validation: Only allow trusted email providers
+                const allowedDomains = [
+                    'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 
+                    'icloud.com', 'aol.com', 'mail.com', 'protonmail.com', 
+                    'ymail.com', 'live.com'
+                ];
+                
+                const emailDomain = email.split('@')[1]?.toLowerCase();
+
+                if (!allowedDomains.includes(emailDomain)) {
+                    alert("To prevent spam, we only accept standard email addresses (like Gmail, Yahoo, Outlook, etc.). Please use a valid personal email so we can reply to you.");
+                    btn.innerHTML = originalText;
+                    return; // Stop form submission
+                }
+                
+                // If it is a trusted domain, submit to Web3Forms
+                fetch('https://api.web3forms.com/submit', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
                     contactForm.reset();
-                    fileNamesDisplay.textContent = '';
+                    if(fileNamesDisplay) fileNamesDisplay.textContent = '';
                     btn.innerHTML = originalText;
                     
-                    // Show success message
-                    formSuccess.classList.add('active');
-                    
-                    // Hide after 5 seconds
-                    setTimeout(() => {
-                        formSuccess.classList.remove('active');
-                    }, 5000);
-                }, 1500);
+                    if (data.success) {
+                        formSuccess.classList.add('active');
+                        setTimeout(() => {
+                            formSuccess.classList.remove('active');
+                        }, 5000);
+                    } else {
+                        alert('Something went wrong! Please try again.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    btn.innerHTML = originalText;
+                    alert('An error occurred while sending the message.');
+                });
             }
         });
     }
